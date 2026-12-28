@@ -1,3 +1,4 @@
+
 name: 67Scarllet Build
 
 on:
@@ -26,10 +27,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Client
+        working-directory: 67Scarllet
         run: gradle clean build --no-daemon
 
       - name: Upload Client JAR
         uses: actions/upload-artifact@v4
         with:
           name: 67Scarllet-v1.1.0
-          path: build/libs/*.jar
+          path: 67Scarllet/build/libs/*.jar
