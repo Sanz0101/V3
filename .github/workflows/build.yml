@@ -16,6 +16,7 @@ jobs:
         run: |
           find . -name '*.zip' -exec unzip -oq {} -d _src \;
           cd "$(dirname "$(find . -name settings.gradle | head -n 1)")"
+          sed -i 's/renderHud(draw)/renderHud(draw, tickDelta)/; s/DrawContext draw) {/DrawContext draw, float tickDelta) {/' src/main/java/dev/scarlllet/client/ScarlletClient.java
           grep -rl 'renderBackground(ctx);' src | xargs -r sed -i 's/renderBackground(ctx);/super.renderBackground(ctx, mouseX, mouseY, delta);/; s/@Override public boolean shouldPause/@Override public void renderBackground(DrawContext c, int x, int y, float d) {}\n    &/'
           gradle build --no-daemon
       - uses: actions/upload-artifact@v4
