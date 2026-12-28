@@ -1,5 +1,10 @@
-name: Build JAR
-on: [push, workflow_dispatch]
+name: Build Scarllet Client
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,15 +16,10 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.8'
-      - name: Build
-        run: |
-          find . -name '*.zip' -exec unzip -oq {} -d _src \;
-          cd "$(dirname "$(find . -name settings.gradle | head -n 1)")"
-          sed -i 's/renderHud(draw)/renderHud(draw, tickDelta)/; s/DrawContext draw) {/DrawContext draw, float tickDelta) {/' src/main/java/dev/scarlllet/client/ScarlletClient.java
-          grep -rl 'renderBackground(ctx);' src | xargs -r sed -i 's/renderBackground(ctx);/super.renderBackground(ctx, mouseX, mouseY, delta);/; s/@Override public boolean shouldPause/@Override public void renderBackground(DrawContext c, int x, int y, float d) {}\n    &/'
-          gradle build --no-daemon
+          gradle-version: '8.6'
+      - name: Build Fabric mod
+        run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: mod-jar
-          path: '**/build/libs/*.jar'
+          name: ScarlletClient-Minecraft-1.20.3
+          path: build/libs/*.jar
