@@ -4,48 +4,52 @@ name: 67Scarllet Build
 on:
   push:
     branches: [main, master]
-  pull_request:
-    branches: [main, master]
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build 67Scarllet v1.1.0
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
           distribution: temurin
+          java-version: '17'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Find and Build Client
-        shell: bash
+      - name: Extract ZIP Automatically
         run: |
-          BUILD_FILE=$(find . -name build.gradle -o -name build.gradle.kts | head -n 1)
+          mkdir -p extracted
+          unzip -o 67Scarllet-v1.1.0-source.zip -d extracted
+
+      - name: Find Gradle Project
+        id: project
+        run: |
+          BUILD_FILE=$(find extracted -type f \
+            \( -name build.gradle -o -name build.gradle.kts \) \
+            | head -n 1)
 
           if [ -z "$BUILD_FILE" ]; then
             echo "ERROR: build.gradle tidak ditemukan!"
-            echo "Isi repository:"
-            ls -la
+            find extracted -maxdepth 5 -type f
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$BUILD_FILE")
-          echo "Gradle project ditemukan di: $PROJECT_DIR"
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
-          gradle -p "$PROJECT_DIR" clean build --no-daemon
+      - name: Build 67Scarllet
+        run: gradle -p "${{ steps.project.outputs.dir }}" clean build --no-daemon
 
-      - name: Upload Client JAR
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: 67Scarllet-v1.1.0
-          path: '**/build/libs/*.jar'
+          path: extracted/**/build/libs/*.jar
           if-no-files-found: error
