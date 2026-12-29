@@ -1,21 +1,14 @@
-name: Build Mod
-on: [push, workflow_dispatch]
+name: build
+on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -oq ScarlletCosmetica-1.21.11-source.zip -d mod
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.2.1'
-      - run: gradle build --no-daemon
-        working-directory: mod
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.7' }
+      - run: unzip -o kentangfps.zip && gradle build
       - uses: actions/upload-artifact@v4
-        with:
-          name: mod-jar
-          path: mod/build/libs/*.jar
+        with: { name: kentangfps, path: build/libs/*.jar }
