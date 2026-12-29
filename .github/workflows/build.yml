@@ -1,17 +1,22 @@
+
 name: dhhwiierj
 
 on:
   push:
     paths:
-      - 'krypton-0.2.6-mc1.20.3-github-build.zip'
+      - '*.zip'
       - '.github/workflows/dhhwiierj.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Krypton 0.2.6 (Minecraft 1.20.3)
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 30
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,25 +27,45 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract project ZIP
+      - name: Find and extract source ZIP
+        shell: bash
         run: |
-          ZIP_FILE="krypton-0.2.6-mc1.20.3-github-build.zip"
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "Project ZIP not found: $ZIP_FILE"
+          set -euo pipefail
+          mapfile -t ZIP_FILES < <(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\n' | sort)
+
+          if [ "${#ZIP_FILES[@]}" -eq 0 ]; then
+            echo "ERROR: No source ZIP found."
             exit 1
           fi
+
+          if [ "${#ZIP_FILES[@]}" -gt 1 ]; then
+            echo "ERROR: Multiple ZIP files found."
+            printf '%s\n' "${ZIP_FILES[@]}"
+            exit 1
+          fi
+
+          ZIP_FILE="${ZIP_FILES[0]}"
+          unzip -tq "$ZIP_FILE"
           mkdir -p project
           unzip -q "$ZIP_FILE" -d project
 
-      - name: Build with Gradle
-        working-directory: project
-        run: |
-          chmod +x ./gradlew
-          ./gradlew build --no-daemon
+          if [ ! -f project/gradlew ] || [ ! -f project/build.gradle ]; then
+            echo "ERROR: Invalid project ZIP structure."
+            exit 1
+          fi
 
-      - name: Upload compiled JAR
+      - name: Build mod with Gradle
+        working-directory: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace clean build
+
+      - name: Upload compiled JAR files
         uses: actions/upload-artifact@v4
         with:
-          name: krypton-build
+          name: krypton-0.2.6-mc1.20.3
           path: project/build/libs/*.jar
           if-no-files-found: error
+          retention-days: 14
